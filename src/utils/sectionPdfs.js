@@ -2,23 +2,23 @@
  * PDF folders under assets/pdf. Each maps to a statistics section id
  * (e.g. gender-demography → demography/).
  *
- * GE: *.pdf without " (1)" suffix
- * EN: *.pdf with " (1)" suffix before .pdf
+ * GE: *_GEO.pdf
+ * EN: *_ENG.pdf
  */
 export const SECTION_PDF_SLUGS = [
-  "demography", // gender-demography — population.pdf / population (1).pdf
-  "health", // health.pdf / health (1).pdf
-  "education", // education.pdf / education (1).pdf
-  "social-protection", // soc.pdf / soc (1).pdf
-  "households", // households.pdf / households (1).pdf
-  "employment", // employment.pdf / employment (1).pdf
-  "income", // incomes.pdf / incomes (1).pdf
-  "ict", // ICT.pdf / ICT (1).pdf
-  "business", // business.pdf / business (1).pdf
-  "agriculture", // agri.pdf / agri (1).pdf
-  "crime", // crime.pdf / crime (1).pdf
-  "power", // government.pdf / government (1).pdf
-  "sport", // sport.pdf / sport (1).pdf
+  "demography", // gender-demography — Population_GEO.pdf / Population_ENG.pdf
+  "health", // Health_GEO.pdf / Health_ENG.pdf
+  "education", // Education_GEO.pdf / Education_ENG.pdf
+  "social-protection", // Social_Protection_GEO.pdf / Social_Protection_ENG.pdf
+  "households", // Households_GEO.pdf / Households_ENG.pdf
+  "employment", // Employment_GEO.pdf / Employment_ENG.pdf
+  "income", // Income_and_Expenditure_GEO.pdf / Income_and_Expenditure_ENG.pdf
+  "ict", // ICT_GEO.pdf / ICT_ENG.pdf
+  "business", // Business_GEO.pdf / Business_ENG.pdf
+  "agriculture", // Agriculture_GEO.pdf / Agriculture_ENG.pdf
+  "crime", // Crime_GEO.pdf / Crime_ENG.pdf
+  "power", // Government_GEO.pdf / Government_ENG.pdf
+  "sport", // Sport_GEO.pdf / Sport_ENG.pdf
 ];
 
 const sectionPdfModules = import.meta.glob("../assets/pdf/*/*.pdf", {
@@ -45,12 +45,12 @@ for (const items of Object.values(pdfsBySection)) {
 }
 
 /**
- * English PDFs use a filename ending with " (1)" before .pdf
- * e.g. population (1).pdf — Georgian uses the matching file without that suffix.
+ * English PDFs end with "_ENG" before .pdf (e.g. Population_ENG.pdf),
+ * Georgian ones with "_GEO" (e.g. Population_GEO.pdf).
  * @param {string} basename
  */
 function isEnglishPdfBasename(basename) {
-  return basename.endsWith(" (1)");
+  return /_ENG$/i.test(basename);
 }
 
 /**
