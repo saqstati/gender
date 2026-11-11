@@ -252,6 +252,7 @@ const ChartHeader = ({
  *   language: string;
  *   displayTitle?: string;
  *   chartType?: "line" | "bar";
+ *   minYear?: number;
  * }} props
  */
 const DatasetLineChart = ({
@@ -259,13 +260,19 @@ const DatasetLineChart = ({
   language,
   displayTitle,
   chartType = "line",
+  minYear,
 }) => {
   const { title, unit, seriesKeys, seriesExportLabels, chartData, yearLabel } =
     chartModel;
   const exportLabels = seriesExportLabels ?? seriesKeys;
   const displayChartData = useMemo(
-    () => chartData.filter((row) => typeof row.year === "number"),
-    [chartData],
+    () =>
+      chartData.filter(
+        (row) =>
+          typeof row.year === "number" &&
+          (minYear == null || row.year >= minYear),
+      ),
+    [chartData, minYear],
   );
   const chartTitle = displayTitle ?? (unit ? `${title} (${unit})` : title);
   const svgRef = useRef(null);

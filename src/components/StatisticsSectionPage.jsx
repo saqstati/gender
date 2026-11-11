@@ -16,6 +16,11 @@ const hrStyle = {
   backgroundImage: "linear-gradient(to right, cyan, #d3b1ff, #ffcced)",
 };
 
+/** Per-dataset chart year floor (does not affect other indicators). */
+const CHART_MIN_YEAR_BY_DATASET = {
+  "gender-statistics-demography-01-population-of-georgia": 2000,
+};
+
 const datasetDisplayName = (dataset, language) =>
   language === "EN" ? dataset.englishName || dataset.name : dataset.name;
 
@@ -273,6 +278,9 @@ const StatisticsSectionPage = ({
                                     language={language}
                                     chartType={chartType}
                                     displayTitle={`${label}${dataset.unit ? ` (${dataset.unit})` : ""}`}
+                                    minYear={
+                                      CHART_MIN_YEAR_BY_DATASET[dataset.id]
+                                    }
                                   />
                                 </div>
                                 <ChartSidebar
@@ -287,9 +295,14 @@ const StatisticsSectionPage = ({
                                   onFilterChange={updateFilter}
                                   onDownloadCsv={() => {
                                     const chartTitle = `${label}${dataset.unit ? ` (${dataset.unit})` : ""}`;
+                                    const minYear =
+                                      CHART_MIN_YEAR_BY_DATASET[dataset.id];
                                     downloadChartCsv(
                                       chartModel.chartData.filter(
-                                        (row) => typeof row.year === "number",
+                                        (row) =>
+                                          typeof row.year === "number" &&
+                                          (minYear == null ||
+                                            row.year >= minYear),
                                       ),
                                       chartModel.seriesKeys,
                                       chartModel.yearLabel,
