@@ -2,18 +2,28 @@ import { useEffect, useState } from "react";
 import { fetchGenderStatisticsDatasets } from "../api/genderStatisticsDatasets";
 
 /**
- * Fetches datasets for a statistics subcategory. Pair with `key={sectionId}` on the
- * parent so loading resets when the section changes without sync setState in the effect.
+ * Fetches datasets for a statistics subcategory.
  *
  * @param {string | undefined} sectionId
  * @param {string} language - App language: "GE" | "EN"
  */
 export function useGenderStatisticsDatasets(sectionId, language) {
+  const requestKey = `${sectionId ?? ""}:${language}`;
+  const [activeRequestKey, setActiveRequestKey] = useState(requestKey);
   const [byGroup, setByGroup] = useState(null);
   const [datasets, setDatasets] = useState([]);
   const [subcategoryName, setSubcategoryName] = useState("");
   const [loading, setLoading] = useState(Boolean(sectionId));
   const [error, setError] = useState(null);
+
+  if (activeRequestKey !== requestKey) {
+    setActiveRequestKey(requestKey);
+    setByGroup(null);
+    setDatasets([]);
+    setSubcategoryName("");
+    setError(null);
+    setLoading(Boolean(sectionId));
+  }
 
   useEffect(() => {
     if (!sectionId) return;

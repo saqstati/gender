@@ -2,6 +2,38 @@ import { getFilterDimensionCodes, isYearVariable } from "./datasetFilters";
 
 const YEAR_ROW_KEYS = ["year", "Year", "Years", "years", "წელი"];
 const GENERIC_VALUE_KEYS = new Set(["value", "Value", "VALUE"]);
+const CALENDAR_YEAR_IN_LABEL = /(1\d{3}|20\d{2})/;
+const MIN_CALENDAR_YEAR = 1000;
+const MAX_CALENDAR_YEAR = 2100;
+
+/**
+ * Extracts a calendar year from numeric values or labels like
+ * "2016 წლის ივნისი" / "June 2016".
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+export const parseCalendarYear = (value) => {
+  if (value == null || value === "") return null;
+
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const year = Math.trunc(value);
+    return year >= MIN_CALENDAR_YEAR && year <= MAX_CALENDAR_YEAR ? year : null;
+  }
+
+  const text = String(value).trim();
+  if (!text) return null;
+
+  const asNumber = Number(text);
+  if (!Number.isNaN(asNumber)) {
+    const year = Math.trunc(asNumber);
+    return year >= MIN_CALENDAR_YEAR && year <= MAX_CALENDAR_YEAR ? year : null;
+  }
+
+  const match = text.match(CALENDAR_YEAR_IN_LABEL);
+  if (!match) return null;
+  const year = Number(match[0]);
+  return Number.isNaN(year) ? null : year;
+};
 
 /**
  * @param {unknown[]} variables
@@ -29,8 +61,8 @@ const buildYearIndexMap = (yearVariable) => {
 
   const map = new Map();
   for (let i = 0; i < codes.length; i += 1) {
-    const calendarYear = Number(labels[i]);
-    if (Number.isNaN(calendarYear)) continue;
+    const calendarYear = parseCalendarYear(labels[i]);
+    if (calendarYear == null) continue;
     map.set(codes[i], calendarYear);
     const codeNum = Number(codes[i]);
     if (!Number.isNaN(codeNum)) map.set(codeNum, calendarYear);
@@ -46,8 +78,8 @@ const buildYearIndexMap = (yearVariable) => {
 const toCalendarYear = (raw, yearIndexMap) => {
   if (yearIndexMap?.has(raw)) return yearIndexMap.get(raw);
   if (yearIndexMap?.has(String(raw))) return yearIndexMap.get(String(raw));
-  if (raw >= 1900 && raw <= 2100) return raw;
-  return raw;
+  if (raw >= MIN_CALENDAR_YEAR && raw <= MAX_CALENDAR_YEAR) return raw;
+  return null;
 };
 
 /**
@@ -57,9 +89,14 @@ const toCalendarYear = (raw, yearIndexMap) => {
 const getYearFromRow = (row, yearIndexMap) => {
   for (const key of YEAR_ROW_KEYS) {
     if (key in row && row[key] != null && row[key] !== "") {
-      const raw = Number(row[key]);
-      if (Number.isNaN(raw)) return null;
-      return toCalendarYear(raw, yearIndexMap);
+      const value = row[key];
+      const raw = Number(value);
+      if (!Number.isNaN(raw)) {
+        return toCalendarYear(raw, yearIndexMap);
+      }
+
+      // ICT (and similar) rows use period labels, e.g. "2016 წლის ივნისი".
+      return parseCalendarYear(value);
     }
   }
   return null;
@@ -180,26 +217,28 @@ export function buildChartModelFromPayload({ data, metadata }) {
     ? seriesKeys.map((label) => ({ label, sourceKey: valueKey }))
     : seriesKeys.map((key) => ({ label: key, sourceKey: key }));
 
-  const byYear = new Map();
-  for (const row of rows) {
+  /** @type {{ year: number; order: number; row: Record<string, unknown> }[]} */
+  const orderedPoints = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
     const year = getYearFromRow(row, yearIndexMap);
     if (year == null || Number.isNaN(year)) continue;
-    byYear.set(year, row);
+    orderedPoints.push({ year, order: i, row });
   }
 
-  const chartData = Array.from(byYear.entries())
-    .sort(([a], [b]) => a - b)
-    .map(([year, row]) => {
-      const point = { year };
-      for (const { label, sourceKey } of dataKeys) {
-        const value = row[sourceKey];
-        point[label] =
-          value === null || value === undefined || value === ""
-            ? null
-            : Number(value);
-      }
-      return point;
-    });
+  orderedPoints.sort((a, b) => a.year - b.year || a.order - b.order);
+
+  const chartData = orderedPoints.map(({ year, row }) => {
+    const point = { year };
+    for (const { label, sourceKey } of dataKeys) {
+      const value = row[sourceKey];
+      point[label] =
+        value === null || value === undefined || value === ""
+          ? null
+          : Number(value);
+    }
+    return point;
+  });
 
   const metaTitle = metadata?.metadata?.title;
   const title = data?.title || metaTitle || data?.name || metadata?.name || "";

@@ -289,9 +289,7 @@ const StatisticsSectionPage = ({
                                     const chartTitle = `${label}${dataset.unit ? ` (${dataset.unit})` : ""}`;
                                     downloadChartCsv(
                                       chartModel.chartData.filter(
-                                        (row) =>
-                                          typeof row.year === "number" &&
-                                          row.year >= 2000,
+                                        (row) => typeof row.year === "number",
                                       ),
                                       chartModel.seriesKeys,
                                       chartModel.yearLabel,

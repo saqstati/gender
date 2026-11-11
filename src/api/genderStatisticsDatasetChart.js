@@ -4,8 +4,12 @@ import {
 } from "../constants/genderStatistics";
 import { buildDatasetFilterQueryString } from "../utils/datasetFilters";
 
-async function fetchJson(url) {
-  const response = await fetch(url);
+/**
+ * @param {string} url
+ * @param {AbortSignal} [signal]
+ */
+async function fetchJson(url, signal) {
+  const response = await fetch(url, signal ? { signal } : undefined);
   if (!response.ok) {
     throw new Error(`Request failed (${response.status})`);
   }
@@ -21,26 +25,32 @@ async function fetchJson(url) {
  * @param {string} language - App language: "GE" | "EN"
  * @param {import("../utils/datasetFilters").DatasetFilterVariable[]} [filterVariables]
  * @param {Record<string, string>} [selections]
+ * @param {AbortSignal} [signal]
  */
 export function fetchDatasetData(
   datasetId,
   language,
   filterVariables = [],
   selections = {},
+  signal,
 ) {
   const filterQuery = buildDatasetFilterQueryString(
     filterVariables,
     selections,
   );
-  return fetchJson(buildDatasetDataUrl(datasetId, language, filterQuery));
+  return fetchJson(
+    buildDatasetDataUrl(datasetId, language, filterQuery),
+    signal,
+  );
 }
 
 /**
  * @param {string} datasetId
  * @param {string} language - App language: "GE" | "EN"
+ * @param {AbortSignal} [signal]
  */
-export function fetchDatasetMetadata(datasetId, language) {
-  return fetchJson(buildDatasetMetadataUrl(datasetId, language));
+export function fetchDatasetMetadata(datasetId, language, signal) {
+  return fetchJson(buildDatasetMetadataUrl(datasetId, language), signal);
 }
 
 /**
@@ -48,16 +58,18 @@ export function fetchDatasetMetadata(datasetId, language) {
  * @param {string} language
  * @param {import("../utils/datasetFilters").DatasetFilterVariable[]} [filterVariables]
  * @param {Record<string, string>} [selections]
+ * @param {AbortSignal} [signal]
  */
 export async function fetchDatasetChartPayload(
   datasetId,
   language,
   filterVariables = [],
   selections = {},
+  signal,
 ) {
   const [data, metadata] = await Promise.all([
-    fetchDatasetData(datasetId, language, filterVariables, selections),
-    fetchDatasetMetadata(datasetId, language),
+    fetchDatasetData(datasetId, language, filterVariables, selections, signal),
+    fetchDatasetMetadata(datasetId, language, signal),
   ]);
   return { data, metadata };
 }

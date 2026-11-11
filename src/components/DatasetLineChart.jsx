@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import maleIcon from "../assets/charts/male.png";
 import femaleIcon from "../assets/charts/female.png";
 import totalIcon from "../assets/charts/total.png";
@@ -22,7 +22,6 @@ const CHART_HEIGHT = 400;
 const PADDING = { top: 14, right: 10, bottom: 62, left: 48 };
 const X_AXIS_INSET = 18;
 const X_LABEL_GAP = 12;
-const MIN_DISPLAY_YEAR = 2000;
 const MARKER_SIZE = 14;
 const MARKER_SIZE_HOVER = 18;
 
@@ -264,23 +263,39 @@ const DatasetLineChart = ({
   const { title, unit, seriesKeys, seriesExportLabels, chartData, yearLabel } =
     chartModel;
   const exportLabels = seriesExportLabels ?? seriesKeys;
-  const pointsWithYear = chartData.filter(
-    (row) => typeof row.year === "number",
+  const displayChartData = useMemo(
+    () => chartData.filter((row) => typeof row.year === "number"),
+    [chartData],
   );
-  const recentPoints = pointsWithYear.filter(
-    (row) => row.year >= MIN_DISPLAY_YEAR,
-  );
-  const displayChartData =
-    recentPoints.length > 0 ? recentPoints : pointsWithYear;
   const chartTitle = displayTitle ?? (unit ? `${title} (${unit})` : title);
   const svgRef = useRef(null);
   const canvasRef = useRef(null);
+  const hoverRafRef = useRef(/** @type {number | null} */ (null));
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [tooltipAnchor, setTooltipAnchor] = useState(
     /** @type {{ x: number; flipLeft: boolean } | null} */ (null),
   );
+  const seriesKeysSignature = seriesKeys.join("\0");
   const [visibleLines, setVisibleLines] = useState(
     Object.fromEntries(seriesKeys.map((key) => [key, true])),
+  );
+  const [legendSeriesSignature, setLegendSeriesSignature] =
+    useState(seriesKeysSignature);
+
+  if (legendSeriesSignature !== seriesKeysSignature) {
+    setLegendSeriesSignature(seriesKeysSignature);
+    setVisibleLines(Object.fromEntries(seriesKeys.map((key) => [key, true])));
+    setHoveredIndex(null);
+    setTooltipAnchor(null);
+  }
+
+  useEffect(
+    () => () => {
+      if (hoverRafRef.current != null) {
+        cancelAnimationFrame(hoverRafRef.current);
+      }
+    },
+    [],
   );
 
   const handleDownloadPng = () => {
@@ -301,7 +316,99 @@ const DatasetLineChart = ({
     );
   };
 
-  if (!displayChartData.length || !seriesKeys.length) {
+  const layout = useMemo(() => {
+    if (!displayChartData.length || !seriesKeys.length) return null;
+
+    const years = displayChartData
+      .map((d) => d.year)
+      .filter((year) => typeof year === "number");
+    const useIndexAxis = new Set(years).size !== years.length;
+    const minYear = Math.min(...years);
+    const maxYear = Math.max(...years);
+
+    const visibleSeriesKeys = seriesKeys.filter(
+      (key) => visibleLines[key] !== false,
+    );
+    const visibleValues = visibleSeriesKeys
+      .flatMap((key) => displayChartData.map((row) => toNumber(row[key])))
+      .filter((v) => v !== null);
+
+    const maxValue = visibleValues.length ? Math.max(...visibleValues) : 1;
+    const yAxisScale = computeYAxisScale(maxValue, 5);
+    const yScaleMin = yAxisScale.min;
+    const yScaleMax = yAxisScale.max;
+    const valueRange = yScaleMax - yScaleMin || 1;
+    const yearRange = maxYear - minYear || 1;
+
+    const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom;
+    const xPlotLeft = PADDING.left + X_AXIS_INSET;
+    const xPlotRight = CHART_WIDTH - PADDING.right - X_AXIS_INSET;
+    const xPlotWidth = xPlotRight - xPlotLeft;
+
+    const xAt = (year, index) => {
+      if (useIndexAxis) {
+        if (displayChartData.length <= 1) return xPlotLeft + xPlotWidth / 2;
+        return (
+          xPlotLeft +
+          (index / Math.max(displayChartData.length - 1, 1)) * xPlotWidth
+        );
+      }
+      if (yearRange === 0) return xPlotLeft + xPlotWidth / 2;
+      return xPlotLeft + ((year - minYear) / yearRange) * xPlotWidth;
+    };
+
+    const yForValue = (value) =>
+      PADDING.top + ((yScaleMax - value) / valueRange) * innerHeight;
+
+    const xTickIndexes = (() => {
+      const indexes = displayChartData.map((_, index) => index);
+      if (indexes.length <= 18) return indexes;
+      const step = Math.max(1, Math.ceil(indexes.length / 16));
+      return indexes.filter(
+        (index) => index % step === 0 || index === indexes.length - 1,
+      );
+    })();
+
+    const xPositions = displayChartData.map((row, index) =>
+      xAt(row.year, index),
+    );
+
+    const xAxisY = PADDING.top + innerHeight;
+    const visibleCount = visibleSeriesKeys.length;
+    const yearCount = displayChartData.length;
+    const clusterWidth =
+      yearCount > 1
+        ? Math.min(56, (xPlotWidth / Math.max(yearCount - 1, 1)) * 0.55)
+        : 48;
+    const barWidth = Math.max(
+      4,
+      (clusterWidth / Math.max(visibleCount, 1)) * 0.88,
+    );
+
+    return {
+      visibleSeriesKeys,
+      yAxisScale,
+      yScaleMax,
+      valueRange,
+      innerHeight,
+      xPlotLeft,
+      xPlotRight,
+      xPlotWidth,
+      xAt,
+      yForValue,
+      xTickIndexes,
+      xPositions,
+      xAxisY,
+      xTickLabelY: xAxisY + X_LABEL_GAP,
+      xAxisTitleX: xPlotLeft + xPlotWidth / 2,
+      xAxisTitleY: xAxisY + 48,
+      xLabelRotation: -42,
+      visibleCount,
+      barWidth,
+    };
+  }, [displayChartData, seriesKeys, visibleLines]);
+
+  if (!displayChartData.length || !seriesKeys.length || !layout) {
     return (
       <div className="chart-wrapper dataset-chart-wrapper">
         <ChartHeader
@@ -318,79 +425,71 @@ const DatasetLineChart = ({
     );
   }
 
-  const years = displayChartData
-    .map((d) => d.year)
-    .filter((year) => typeof year === "number");
-  const minYear = Math.min(...years);
-  const maxYear = Math.max(...years);
-
-  const visibleSeriesKeys = seriesKeys.filter(
-    (key) => visibleLines[key] !== false,
-  );
-  const visibleValues = visibleSeriesKeys
-    .flatMap((key) => displayChartData.map((row) => toNumber(row[key])))
-    .filter((v) => v !== null);
-
-  const maxValue = visibleValues.length ? Math.max(...visibleValues) : 1;
-  const yAxisScale = computeYAxisScale(maxValue, 5);
-  const yScaleMin = yAxisScale.min;
-  const yScaleMax = yAxisScale.max;
-  const valueRange = yScaleMax - yScaleMin || 1;
-  const yearRange = maxYear - minYear || 1;
-
-  const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom;
-  const xPlotLeft = PADDING.left + X_AXIS_INSET;
-  const xPlotRight = CHART_WIDTH - PADDING.right - X_AXIS_INSET;
-  const xPlotWidth = xPlotRight - xPlotLeft;
-
-  const xForYear = (year) => {
-    if (yearRange === 0) return xPlotLeft + xPlotWidth / 2;
-    return xPlotLeft + ((year - minYear) / yearRange) * xPlotWidth;
-  };
-  const yForValue = (value) =>
-    PADDING.top + ((yScaleMax - value) / valueRange) * innerHeight;
-
-  const xTickYears = (() => {
-    const sorted = [...years].sort((a, b) => a - b);
-    if (sorted.length <= 18) return sorted;
-    const step = Math.max(1, Math.ceil(sorted.length / 16));
-    return sorted.filter(
-      (_, index) => index % step === 0 || index === sorted.length - 1,
-    );
-  })();
-
-  const xPositions = displayChartData.map((row) => xForYear(row.year));
-
-  const xAxisY = PADDING.top + innerHeight;
-  const xTickLabelY = xAxisY + X_LABEL_GAP;
-  const xAxisTitleX = xPlotLeft + xPlotWidth / 2;
-  const xAxisTitleY = xAxisY + 48;
-  const xLabelRotation = -42;
+  const {
+    visibleSeriesKeys,
+    yAxisScale,
+    yScaleMax,
+    valueRange,
+    innerHeight,
+    xPlotLeft,
+    xPlotRight,
+    xPlotWidth,
+    xAt,
+    yForValue,
+    xTickIndexes,
+    xPositions,
+    xAxisY,
+    xTickLabelY,
+    xAxisTitleX,
+    xAxisTitleY,
+    xLabelRotation,
+    visibleCount,
+    barWidth,
+  } = layout;
 
   const hoveredRow =
     hoveredIndex === null ? null : displayChartData[hoveredIndex];
 
   const handleLegendToggle = (key) => {
-    const visibleCount = seriesKeys.filter(
+    const visibleCountNow = seriesKeys.filter(
       (k) => visibleLines[k] !== false,
     ).length;
-    if (visibleLines[key] !== false && visibleCount === 1) return;
+    if (visibleLines[key] !== false && visibleCountNow === 1) return;
     setVisibleLines((prev) => {
       const isVisible = prev[key] !== false;
       return { ...prev, [key]: isVisible ? false : true };
     });
   };
 
-  const visibleCount = visibleSeriesKeys.length;
-  const yearCount = displayChartData.length;
-  const clusterWidth =
-    yearCount > 1
-      ? Math.min(56, (xPlotWidth / Math.max(yearCount - 1, 1)) * 0.55)
-      : 48;
-  const barWidth = Math.max(
-    4,
-    (clusterWidth / Math.max(visibleCount, 1)) * 0.88,
-  );
+  const handleMouseMove = (event) => {
+    const svg = event.currentTarget;
+    const clientX = event.clientX;
+    if (hoverRafRef.current != null) {
+      cancelAnimationFrame(hoverRafRef.current);
+    }
+    hoverRafRef.current = requestAnimationFrame(() => {
+      hoverRafRef.current = null;
+      const localX = clientXToViewBoxX(svg, clientX);
+      let closestIndex = 0;
+      let minDistance = Math.abs(localX - xPositions[0]);
+      for (let i = 1; i < xPositions.length; i += 1) {
+        const distance = Math.abs(localX - xPositions[i]);
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestIndex = i;
+        }
+      }
+      const hoveredX = xPositions[closestIndex];
+      const canvasEl = canvasRef.current;
+      if (canvasEl) {
+        setTooltipAnchor({
+          x: mapViewBoxXToCanvas(svg, canvasEl, hoveredX),
+          flipLeft: hoveredX > xPlotLeft + xPlotWidth / 2,
+        });
+      }
+      setHoveredIndex(closestIndex);
+    });
+  };
 
   return (
     <div className="chart-wrapper dataset-chart-wrapper">
@@ -413,31 +512,14 @@ const DatasetLineChart = ({
           preserveAspectRatio="xMidYMid meet"
           className="dataset-chart-svg w-full h-auto block"
           onMouseLeave={() => {
+            if (hoverRafRef.current != null) {
+              cancelAnimationFrame(hoverRafRef.current);
+              hoverRafRef.current = null;
+            }
             setHoveredIndex(null);
             setTooltipAnchor(null);
           }}
-          onMouseMove={(event) => {
-            const svg = event.currentTarget;
-            const localX = clientXToViewBoxX(svg, event.clientX);
-            let closestIndex = 0;
-            let minDistance = Math.abs(localX - xPositions[0]);
-            for (let i = 1; i < xPositions.length; i += 1) {
-              const distance = Math.abs(localX - xPositions[i]);
-              if (distance < minDistance) {
-                minDistance = distance;
-                closestIndex = i;
-              }
-            }
-            const hoveredX = xPositions[closestIndex];
-            const canvasEl = canvasRef.current;
-            if (canvasEl) {
-              setTooltipAnchor({
-                x: mapViewBoxXToCanvas(svg, canvasEl, hoveredX),
-                flipLeft: hoveredX > xPlotLeft + xPlotWidth / 2,
-              });
-            }
-            setHoveredIndex(closestIndex);
-          }}
+          onMouseMove={handleMouseMove}
         >
           {yAxisScale.ticks.map((tickValue) => {
             const y =
@@ -481,10 +563,11 @@ const DatasetLineChart = ({
             stroke="#9ca3af"
           />
 
-          {xTickYears.map((year) => {
-            const x = xForYear(year);
+          {xTickIndexes.map((index) => {
+            const row = displayChartData[index];
+            const x = xAt(row.year, index);
             return (
-              <g key={`x-${year}`}>
+              <g key={`x-${index}-${row.year}`}>
                 <line
                   x1={x}
                   y1={PADDING.top}
@@ -501,7 +584,7 @@ const DatasetLineChart = ({
                   transform={`rotate(${xLabelRotation}, ${x}, ${xTickLabelY})`}
                   style={{ fontFamily: "myFont, sans-serif" }}
                 >
-                  {formatYear(year)}
+                  {formatYear(row.year)}
                 </text>
               </g>
             );
@@ -519,7 +602,7 @@ const DatasetLineChart = ({
                     {displayChartData.map((row, pointIndex) => {
                       const yValue = toNumber(row[key]);
                       if (yValue === null) return null;
-                      const centerX = xForYear(row.year);
+                      const centerX = xAt(row.year, pointIndex);
                       const x =
                         centerX -
                         (visibleCount * barWidth) / 2 +
@@ -550,10 +633,10 @@ const DatasetLineChart = ({
                   index,
                   visibleSeriesKeys.length,
                 );
-                const points = displayChartData.map((row) => {
+                const points = displayChartData.map((row, pointIndex) => {
                   const yValue = toNumber(row[key]);
                   return {
-                    x: xForYear(row.year),
+                    x: xAt(row.year, pointIndex),
                     y: yValue === null ? null : yForValue(yValue),
                   };
                 });
@@ -621,11 +704,11 @@ const DatasetLineChart = ({
                 );
               })}
 
-          {hoveredRow ? (
+          {hoveredRow && hoveredIndex !== null ? (
             <line
-              x1={xForYear(hoveredRow.year)}
+              x1={xAt(hoveredRow.year, hoveredIndex)}
               y1={PADDING.top}
-              x2={xForYear(hoveredRow.year)}
+              x2={xAt(hoveredRow.year, hoveredIndex)}
               y2={PADDING.top + innerHeight}
               stroke="#9ca3af"
               strokeDasharray="4 4"
