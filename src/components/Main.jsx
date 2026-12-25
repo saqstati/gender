@@ -177,6 +177,7 @@ const Publications = ({ language }) => {
   const publicationTitles =
     language === "EN"
       ? [
+          "Women And Men In Georgia 2026",
           "Women And Men In Georgia 2025",
           "Women And Men In Georgia 2024",
           "Women and Men in Georgia, 2023",
@@ -198,6 +199,7 @@ const Publications = ({ language }) => {
           "Gender in Trade Assessment in Georgia",
         ]
       : [
+          "ქალი და კაცი საქართველოში 2026",
           "ქალი და კაცი საქართველოში 2025",
           "ქალი და კაცი საქართველოში 2024",
           "ქალი და კაცი საქართველოში, 2023 წელი",
@@ -229,79 +231,84 @@ const Publications = ({ language }) => {
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 md:gap-5 mt-5 sm:mt-6 md:mt-8 max-w-6xl mx-auto">
         {publicationTitles.map((title, idx) => {
-          // Add links for the first sixteen publications
+          // Add links for the publications
           let link = null;
           if (idx === 0) {
             link =
               language === "EN"
+                ? "/files/publications_en/WOMEN-AND-MEN-2026.pdf"
+                : "/files/publications/qali-da-kaci-2026.pdf";
+          } else if (idx === 1) {
+            link =
+              language === "EN"
                 ? "https://www.geostat.ge/media/74962/WOMEN-AND-MEN---2025.pdf"
                 : "https://www.geostat.ge/media/74961/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98-%E1%83%93%E1%83%90-%E1%83%99%E1%83%90%E1%83%AA%E1%83%98---2025.pdf";
-          } else if (idx === 1) {
+          } else if (idx === 2) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/67728/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98-%E1%83%93%E1%83%90-%E1%83%99%E1%83%90%E1%83%AA%E1%83%98---2024_Eng.pdf"
                 : "https://www.geostat.ge/media/66675/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98-%E1%83%93%E1%83%90-%E1%83%99%E1%83%90%E1%83%AA%E1%83%98-%E1%83%A1%E1%83%90%E1%83%A5%E1%83%90%E1%83%A0%E1%83%97%E1%83%95%E1%83%94%E1%83%9A%E1%83%9D%E1%83%A8%E1%83%98_2024.pdf";
-          } else if (idx === 2) {
+          } else if (idx === 3) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/58119/Women_And_Men_In_Georgia_2023_ENG.PDF"
                 : "https://www.geostat.ge/media/58118/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98_%E1%83%93%E1%83%90_%E1%83%99%E1%83%90%E1%83%AA%E1%83%98_%E1%83%A1%E1%83%90%E1%83%A5%E1%83%90%E1%83%A0%E1%83%97%E1%83%95%E1%83%94%E1%83%9A%E1%83%9D%E1%83%A8%E1%83%98_2023.pdf";
-          } else if (idx === 3) {
+          } else if (idx === 4) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/51156/Women_And_Men_In_Georgia_2022_ENG.PDF"
                 : "https://www.geostat.ge/media/51155/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98_%E1%83%93%E1%83%90_%E1%83%99%E1%83%90%E1%83%AA%E1%83%98_%E1%83%A1%E1%83%90%E1%83%A5%E1%83%90%E1%83%A0%E1%83%97%E1%83%95%E1%83%94%E1%83%9A%E1%83%9D%E1%83%A8%E1%83%98_2022.pdf";
-          } else if (idx === 4) {
+          } else if (idx === 5) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/59556/VAW-ENG-WEB4-2_28.12.pdf"
                 : "https://www.geostat.ge/media/59555/VAW-GEO-WEB4-3_28.12.pdf";
-          } else if (idx === 5) {
+          } else if (idx === 6) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/59323/VAW_Results_GEO.PDF"
                 : "https://www.geostat.ge/media/59323/VAW_Results_GEO.PDF";
-          } else if (idx === 6) {
+          } else if (idx === 7) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/50118/GTUS-Report-ENG.PDF"
                 : "https://www.geostat.ge/media/50117/GTUS-Report-GEO.PDF";
-          } else if (idx === 7) {
+          } else if (idx === 8) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/pdf/User-Satisfaction-with-Gender-Statistics-Study-Report.pdf"
                 : "https://www.geostat.ge/pdf/momxmarebelTa_kmayofileba_genderuli_statistikiT-2021.pdf";
-          } else if (idx === 8) {
+          } else if (idx === 9) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/41855/WOMEN-AND-MEN-IN-GEORGIAN_-2021.pdf"
                 : "https://www.geostat.ge/media/41854/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98-%E1%83%93%E1%83%90-%E1%83%99%E1%83%90%E1%83%AA%E1%83%98-%E1%83%A1%E1%83%90%E1%83%A5%E1%83%90%E1%83%A0%E1%83%97%E1%83%95%E1%83%94%E1%83%9A%E1%83%9D%E1%83%A8%E1%83%98_2021.pdf";
-          } else if (idx === 9) {
+          } else if (idx === 10) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/38263/Women-and-Men-in-georgia%2C-2020.pdf"
                 : "https://www.geostat.ge/media/38262/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%98-%E1%83%93%E1%83%90-%E1%83%99%E1%83%90%E1%83%AA%E1%83%98%2C-2020.pdf";
-          } else if (idx === 10) {
+          } else if (idx === 11) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/27545/W%26M-GEO_2019.pdf"
                 : "https://www.geostat.ge/media/27546/W%26M-ENG_2019.pdf";
-          } else if (idx === 11) {
+          } else if (idx === 12) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/21015/W%26M-ENG-2018.pdf"
                 : "https://www.geostat.ge/media/23369/WM_ge-2018.pdf";
-          } else if (idx === 12) {
+          } else if (idx === 13) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/21016/W%26M-in-ENG_2017.pdf"
                 : "https://www.geostat.ge/media/27454/W%26M-in-GEO_2017.pdf";
-          } else if (idx === 13) {
+          } else if (idx === 14) {
             link =
               language === "EN"
                 ? "/files/publications_en/National%20VAW%20Study%20Report%20ENG.pdf"
                 : "https://www.geostat.ge/media/27454/W%26M-in-GEO_2017.pdf";
-          } else if (idx === 14) {
+          } else if (idx === 15) {
             link =
               language === "EN"
                 ? new URL(
@@ -312,48 +319,56 @@ const Publications = ({ language }) => {
                     "../assets/img/publicationspdf/EDGE-Report-GEO-Final.pdf",
                     import.meta.url,
                   ).href;
-          } else if (idx === 15) {
+          } else if (idx === 16) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/21017/Women-and-Men_2015.pdf"
                 : "https://www.geostat.ge/media/13637/Qali-da-kaci_2015.pdf";
-          } else if (idx === 16) {
+          } else if (idx === 17) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/21018/women-and-men-2013.pdf"
                 : "https://www.geostat.ge/media/13600/qali-da-kaci-2013.pdf";
-          } else if (idx === 17) {
+          } else if (idx === 18) {
             link =
               language === "EN"
                 ? "https://www.geostat.ge/media/21014/Woman-and-Man-in-Georgia-2011.pdf"
                 : "https://www.geostat.ge/media/13581/qali-da-kaci.pdf";
-          } else if (idx === 18) {
+          } else if (idx === 19) {
             link =
               "/files/publications_en/GenderTradeAssessmentInGeorgia_en.pdf";
           }
-          return (
-            <div
-              key={idx}
-              className="flex flex-col items-center justify-center w-full min-h-[120px] sm:min-h-[135px] md:min-h-[150px] p-3 sm:p-4 md:p-5 rounded-lg border border-gray-300 bg-white text-center transition-all hover:border-blue-500 hover:shadow-lg cursor-pointer"
-            >
+          const cardClassName =
+            "flex flex-col items-center justify-center w-full min-h-[120px] sm:min-h-[135px] md:min-h-[150px] p-3 sm:p-4 md:p-5 rounded-lg border border-gray-300 bg-white text-center transition-all hover:border-blue-500 hover:shadow-lg";
+          const cardContent = (
+            <>
               <i className="fa-solid fa-book text-[#e4535f] text-2xl sm:text-[28px] md:text-[32px] mb-2 sm:mb-2.5 md:mb-3 shrink-0" />
-              {link ? (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`${publicationTitleClass} underline`}
-                >
-                  {title}
-                </a>
-              ) : (
-                <p className={publicationTitleClass}>{title}</p>
-              )}
+              <p
+                className={`${publicationTitleClass}${link ? " underline" : ""}`}
+              >
+                {title}
+              </p>
               <p className="font-[myFont,sans-serif] text-[10px] sm:text-[11px] md:text-xs leading-snug text-black mt-2 sm:mt-2.5 md:mt-3 mb-0 pb-2 sm:pb-2.5 md:pb-[11px]">
                 {language === "EN"
                   ? "Statistical Publication"
                   : "სტატისტიკური პუბლიკაცია"}
               </p>
+            </>
+          );
+
+          return link ? (
+            <a
+              key={idx}
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${cardClassName} cursor-pointer no-underline`}
+            >
+              {cardContent}
+            </a>
+          ) : (
+            <div key={idx} className={cardClassName}>
+              {cardContent}
             </div>
           );
         })}
